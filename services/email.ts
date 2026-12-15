@@ -17,6 +17,11 @@ export type CandidatureEmailParams = {
   lien_dossier?: string;
 };
 
+/**
+ * Envoi via EmailJS, depuis l'adresse de l'app (solution provisoire avant l'envoi depuis la boîte de l'étudiant).
+ * Le modèle EmailJS doit utiliser : From Name = {{from_name}}, Reply To = {{reply_to}}, CC = {{reply_to}},
+ * pour que la réponse du propriétaire arrive directement chez l'étudiant, qui reçoit aussi une copie.
+ */
 export async function envoyerEmailCandidature(params: CandidatureEmailParams): Promise<void> {
   await emailjs.send(
     SERVICE_ID,
@@ -27,6 +32,8 @@ export async function envoyerEmailCandidature(params: CandidatureEmailParams): P
       from_prenom: params.from_prenom,
       from_nom: params.from_nom,
       from_email: params.from_email,
+      from_name: `${params.from_prenom} ${params.from_nom}`.trim() || params.from_email,
+      reply_to: params.from_email,
       annonce_titre: params.annonce_titre,
       annonce_ville: params.annonce_ville,
       annonce_prix: params.annonce_prix,

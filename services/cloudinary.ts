@@ -47,16 +47,6 @@ export async function uploadProfilePhoto(uid: string, imageUri: string): Promise
   return uploadToCloudinary(imageUri, 'image', `users/${uid}/profile`);
 }
 
-export async function uploadDocument(
-  uid: string,
-  fileUri: string,
-  docType: 'cni' | 'scolarite' | 'revenus' | 'garant'
-): Promise<UploadResult> {
-  const ext = fileUri.split('.').pop()?.toLowerCase();
-  const resourceType = ext === 'pdf' ? 'raw' : 'image';
-  return uploadToCloudinary(fileUri, resourceType, `users/${uid}/documents`);
-}
-
 export async function deleteFile(publicId: string): Promise<void> {
   // La suppression nécessite une signature côté serveur
   // À implémenter via Cloud Function Firebase en V2

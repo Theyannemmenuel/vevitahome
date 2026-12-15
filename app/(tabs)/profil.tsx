@@ -137,7 +137,7 @@ export default function ProfilScreen() {
         {/* LETTRE */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Lettre de motivation (modèle)</Text>
-          <Text style={styles.sectionHint}>Variables disponibles : {'{filiere}'}, {'{universite}'}, {'{annonce_titre}'}, {'{prenom}'}, {'{nom}'}, {'{lien_dossier}'}</Text>
+          <Text style={styles.sectionHint}>Variables disponibles : {'{filiere}'}, {'{universite}'}, {'{annonce_titre}'}, {'{annonce_ville}'}, {'{annonce_prix}'}, {'{prenom}'}, {'{nom}'}, {'{lien_dossier}'}</Text>
           <TextInput
             style={[styles.input, styles.lettreInput]}
             multiline

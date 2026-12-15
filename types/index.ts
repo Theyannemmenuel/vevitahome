@@ -35,15 +35,7 @@ export type UserProfile = {
   universite: string;
   annee: string;
   filiere: string;
-  revenus_mensuels: number;
-  has_garant: boolean;
-  garant?: { nom: string; revenus: number };
-  documents: {
-    cni_url?: string;
-    scolarite_url?: string;
-    revenus_url?: string;
-    garant_url?: string;
-  };
+  lien_dossier_facile?: string; // lien de partage DossierFacile : aucune pièce n'est stockée
   lettre_motivation: string;
   favoris?: string[]; // ids d'annonces
   subscription: {

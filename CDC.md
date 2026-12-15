@@ -1,182 +1,174 @@
-# Cahier des Charges — FlatApp (nom provisoire)
-> Version 1.0 — Décembre 2026 — 2 fondateurs
+# Cahier des charges – Application de candidature automatique aux logements étudiants
 
----
+15 décembre 2026 · Version 0.5
 
-## 1. Contexte & Objectif
+> Transcription de `cahier-des-charges-v0.5.pdf`. Seule la section 9 (état d'avancement) a été mise à jour après vérification du code : les écarts avec le PDF sont signalés par « (corrigé) ».
 
-Application mobile permettant aux étudiants de postuler automatiquement à des offres de logement.
-L'étudiant crée son dossier une fois, l'app postule à sa place sur les annonces en ligne.
+## 1. Synopsis
 
-**Problème résolu :** trouver un logement étudiant est épuisant — des dizaines d'annonces, des formulaires répétitifs, une concurrence féroce.
-**Solution :** dossier centralisé + candidature en 1 tap, avec quota journalier selon abonnement.
+L'application postule à la place de l'étudiant, depuis sa propre boîte mail, aux logements qui correspondent à ses critères, avec son dossier DossierFacile.
 
----
+Trouver un logement étudiant, c'est répondre à des dizaines d'annonces, renvoyer les mêmes informations et arriver trop tard, car les bonnes offres partent en quelques heures. Ici, DossierFacile gère le dossier : l'application ne stocke ni ne vérifie aucune pièce. L'étudiant renseigne ses critères et connecte sa boîte mail. Un programme qui tourne en continu récupère les annonces, puis envoie à chaque propriétaire un message type complété avec les informations de l'étudiant et son lien DossierFacile, dans la limite d'un quota quotidien lié à l'offre (4,99 €). Quand une annonce n'affiche pas d'adresse mail, le programme remplit le formulaire de contact du site avec l'adresse mail de l'étudiant. Les réponses arrivent dans la boîte mail de l'étudiant, qui gère ensuite les échanges et les visites seul. L'application ne fait que postuler. À terme, l'offre sera aussi proposée aux propriétaires indépendants.
 
-## 2. Utilisateurs cibles
+**Promesse :** *« Ton dossier est prêt, on postule partout à ta place, tout de suite. »*
 
-| Segment | Description |
-|---|---|
-| **V1** | Étudiants 18–28 ans cherchant un logement en ville universitaire |
-| **V3** | Propriétaires indépendants souhaitant déposer et diffuser leurs annonces |
+**Nom de travail :** « Vevita Home » (nom visible sur la première version de l'application, à confirmer).
 
----
+## 2. Cible
 
-## 3. Fonctionnalités MVP (V1)
+- **Principale :** étudiants (studio, T1, colocation), notamment les primo-arrivants.
+- **Secondaire :** alternants, stagiaires, jeunes actifs.
+- **À terme :** propriétaires indépendants (dépôt d'annonces sur la plateforme et mise en relation avec les étudiants).
+- **Saisonnalité :** pic de juin à septembre, second pic en janvier.
+- **Prérequis :** disposer d'un dossier DossierFacile ou accepter d'en créer un.
 
-### 3.1 Authentification
-- Inscription / connexion email + mot de passe (Firebase Auth)
-- Vérification email obligatoire
-- Réinitialisation mot de passe
+## 3. Proposition de valeur
 
-### 3.2 Profil étudiant (Dossier numérique)
-- Infos personnelles : nom, prénom, photo, date de naissance, nationalité
-- Situation académique : université, année, filière
-- Situation financière : revenus mensuels nets, garant (oui/non + infos garant si oui)
-- Upload de documents : justificatif de scolarité, pièce d'identité, justificatif de revenus/garant
-- Lettre de motivation : modèle à trous personnalisable (nom, situation, logement souhaité, durée)
-- Complétion du profil affichée en % (incite à tout remplir)
+- **Vitesse :** candidature envoyée dans les minutes suivant la publication de l'annonce.
+- **Zéro saisie répétée :** le dossier reste sur DossierFacile, son lien est joint à chaque candidature.
+- **Envoi au nom de l'étudiant :** le propriétaire reçoit un message de l'étudiant lui-même, et la réponse lui revient directement.
+- **Message prêt :** un modèle complété avec le nom, la ville, le budget et le lien DossierFacile. L'IA vient en V2.
+- **Prix accessible :** 4,99 €, pensé pour un budget étudiant.
 
-### 3.3 Annonces
-- Scraping d'une source principale : **PAP.fr** (à valider techniquement en S1)
-- Filtres : ville, budget max (€/mois), surface min (m²), type (studio / T1 / T2 / T3+), meublé
-- Vue liste (carte + infos essentielles) + vue détail
-- Favoris (sauvegardés dans le profil)
-- Rafraîchissement manuel + auto toutes les 2h
+## 4. Parcours utilisateur cible
 
-### 3.4 Candidature
-- Bouton "Postuler" sur chaque annonce
-- Remplissage automatique du formulaire de contact du site source avec les infos du profil
-- Fallback : envoi email si adresse disponible dans l'annonce
-- Message de candidature : modèle à trous (personnalisable avant envoi)
-- Confirmation avant envoi (l'étudiant voit ce qui sera envoyé)
-- Quota journalier selon abonnement (voir § 4)
-- Historique des candidatures : date, annonce, statut (envoyé / erreur)
+L'étudiant configure son profil de recherche une fois dans l'application, puis le programme postule seul.
 
-### 3.5 Abonnement
-- **Plan gratuit** : 2 candidatures/jour, accès aux annonces limité
-- **Plan Standard 4,99€/mois** : 10 candidatures/jour, accès complet aux annonces
-- Gestion abonnement : RevenueCat (iOS + Android)
-- Restauration d'achat
+1. **Inscription :** création du compte dans l'application.
+2. **Lien DossierFacile :** l'étudiant colle le lien de partage de son dossier.
+3. **Connexion de la boîte mail :** autorisation d'envoi depuis son adresse (Gmail, Outlook).
+4. **Critères de recherche :** ville, budget max, surface min, type de logement, meublé ou non.
+5. **Choix du forfait :** l'offre fixe le nombre de candidatures par jour.
+6. **Candidatures automatiques :** pour chaque annonce correspondant aux critères, envoi du message type avec le lien DossierFacile, par mail depuis la boîte de l'étudiant, ou via le formulaire de contact du site, dans la limite du quota quotidien.
+7. **Suivi du statut :** par annonce, un simple statut (envoyée, en attente, échec d'envoi).
+8. **Réponses et visites :** gérées par l'étudiant dans sa boîte mail.
+9. **Logement trouvé :** arrêt de la recherche en un clic, fin de l'abonnement.
 
----
+## 5. Fonctionnalités
 
-## 4. Architecture technique
+### MVP
 
-### Mobile
-- **React Native + Expo SDK 54**
-- **TypeScript** (strict)
-- **React Navigation** : Tab navigator (Annonces, Mes candidatures, Profil) + Stack
-- Expo Document Picker (upload docs)
-- Expo Image Picker (photo profil)
-- Expo SecureStore (token auth)
+- Application mobile iOS et Android (+ version web pour les testeurs)
+- Compte utilisateur et authentification
+- Saisie du lien DossierFacile
+- Connexion de la boîte mail de l'étudiant (Gmail, Outlook)
+- Saisie des critères (ville, budget, surface, type, meublé)
+- Collecte continue des annonces par scraping, mise à jour automatique
+- Matching annonce / critères
+- Message type à trous
+- Envoi par mail depuis la boîte de l'étudiant, ou via le formulaire du site
+- Une seule candidature par annonce, quota quotidien selon l'offre, bouton « pause »
+- Suivi du statut de chaque annonce
+- Abonnement et paiement via les stores
 
-### Backend (Firebase)
-- **Firebase Auth** : email/password
-- **Cloud Firestore** : profils étudiants, annonces sauvegardées, historique candidatures
-- **Firebase Storage** : documents étudiants (PDF, images)
-- **Cloud Functions** : trigger scraping, logique quota, envoi candidatures
+### Ajouts décidés pendant le développement (à valider)
 
-### Service Scraping (séparé)
-- Node.js + Puppeteer (ou Python + Playwright)
-- Hébergé sur **Railway** (free tier → paid si charge)
-- Source V1 : PAP.fr
-- Anti-détection : délais aléatoires, rotation User-Agent
-- Résultats stockés dans Firestore collection `annonces`
-- Fréquence : toutes les 2h
+- Favoris sur les annonces (cœur, filtre « Favoris »), synchronisés dans le compte
+- Consultation manuelle de la liste d'annonces avec filtres. Elle ne doit pas devenir le cœur du produit : l'application postule, elle ne propose pas d'annonces.
+- Plan gratuit avec accès limité aux annonces (idée en discussion, non retenue à ce stade)
 
-### Envoi candidatures
-- Cloud Function qui ouvre le formulaire de contact du site tiers via Puppeteer
-- Remplit les champs avec les données du profil étudiant
-- Retourne statut (succès / erreur) + met à jour l'historique
+### V2
 
----
-
-## 5. Schéma Firestore
-
-```
-users/{uid}
-  ├── profile: { nom, prenom, email, photo_url, universite, annee, filiere, ... }
-  ├── documents: { cni_url, scolarite_url, revenus_url, garant_url }
-  ├── lettre_motivation: { template, variables }
-  └── subscription: { plan, start_date, end_date, daily_count, last_reset }
-
-annonces/{id}
-  ├── source: "pap"
-  ├── titre, ville, prix, surface, type, meuble
-  ├── description, photos: []
-  ├── contact: { type: "form"|"email", url, email? }
-  └── scraped_at, actif
-
-candidatures/{id}
-  ├── user_id, annonce_id
-  ├── statut: "envoyé"|"erreur"|"en_attente"
-  ├── message_envoye
-  └── date
-```
-
----
+- Personnalisation du message par IA
+- Offre pour les propriétaires indépendants
+- Offre premium (quota plus élevé, priorité d'envoi)
+- Notification à l'étudiant à chaque candidature envoyée
+- Détection d'annonces suspectes avant envoi
 
 ## 6. Modèle économique
 
-| Poste | Coût |
-|---|---|
-| Apple Developer Account | 99€/an |
-| Google Play Console | 25€ (une fois) |
-| Domaine | ~15€/an |
-| Hosting Railway (scraping) | 0–5€/mois |
-| Firebase Spark (gratuit jusqu'à ~10k users) | 0€ |
-| **Total démarrage** | ~140€ |
+| Offre | Prix | Candidatures / jour | Statut |
+|---|---|---|---|
+| Gratuite | 0 € | 2 | Implémenté dans l'application |
+| Standard | 4,99 € | 10 | Implémenté, abonnement via RevenueCat (non encore actif) |
+| Premium (V2) | ~9,99 € | Plus élevé + priorité | Hypothèse |
 
-**Revenue par abonné (net après commission store 30%) :**
-4,99€ × 70% = **~3,50€/mois**
+Décision prise : abonnement vendu via les stores (Apple et Google), géré par RevenueCat. Les commissions de 15 à 30 % (à vérifier) pèsent sur un prix de 4,99 €. Reste à trancher : abonnement mensuel reconduit, ou forfait « Pass logement » de 30 jours sans reconduction, plus adapté à une recherche d'un à deux mois.
 
-**Break-even** : ~40 abonnés actifs
+Budget de lancement estimé : 300 € maximum (nom de domaine, comptes développeur Apple et Google). Il ne couvre ni les commissions, ni d'éventuels proxies de scraping, ni le conseil juridique.
 
----
+## 7. Architecture technique
 
-## 7. Plan de route (12 semaines)
-
-| Semaine | Jalon |
-|---|---|
-| **S1** | Test faisabilité scraping PAP — bloquant pour la suite |
-| **S2** | Scaffold app + Auth + Navigation de base |
-| **S3–S4** | Profil étudiant : formulaires + upload documents |
-| **S5–S6** | Scraping PAP + affichage annonces + filtres |
-| **S7–S8** | Flow candidature : formulaire auto + modèle lettre |
-| **S9** | Abonnement RevenueCat + quota journalier |
-| **S10** | Tests bout-en-bout + corrections bugs |
-| **S11–S12** | Préparation stores + soumission |
-
----
-
-## 8. Risques & mitigations
-
-| Risque | Niveau | Mitigation |
+| Brique | Choix actuel (v0.5) | Piste initiale (v0.4) |
 |---|---|---|
-| Anti-scraping PAP (Cloudflare) | Élevé | Test S1. Si bloqué → Leboncoin ou logique URL-import |
-| Blocage compte utilisateur sur site tiers | Moyen | Avertissement in-app, infrastructure propre |
-| Validation App Store (automatisation tiers) | Moyen | Ne pas mentionner le scraping, flow transparent |
-| Budget dépassé | Faible | Firebase gratuit + Railway free tier couvrent le MVP |
-| CGU / légal scraping | Élevé | Consulter un juriste avant lancement public |
+| Front | Expo / React Native (mobile et web) | Flutter ou React Native |
+| Back et base | Firebase (authentification et Firestore) | API Python + PostgreSQL |
+| Collecte des annonces | Scraper (site PAP) | Scripts Python en boucle, plusieurs sites |
+| Message | Candidature envoyée par email | Modèle à trous, puis LLM en V2 |
+| Paiement | RevenueCat (achats intégrés Apple et Google) | Stores ou Stripe |
+| Hébergement | Site web sur Netlify, Firebase | Serveur maison puis cloud |
 
----
+Point à trancher : garder Firebase pour aller vite (règles de sécurité Firestore ou fonctions serveur pour protéger plan et quotas), ou revenir à un back Python + SQL. L'envoi depuis la boîte mail de l'étudiant (OAuth Gmail / Outlook) exige un back qui garde les jetons : à valider avec le choix de l'architecture.
 
-## 9. Hors scope V1
+## 8. Risques
 
-- IA pour personnalisation des messages (→ V2)
-- Annonces déposées par propriétaires indépendants (→ V3)
-- Notifications push
-- Chat avec propriétaire
-- Algorithme de matching IA
-- Web app
+- **Scraping et CGU (risque n°1) :** les grandes plateformes interdisent en général le scraping et la candidature automatisée, et bloquent les robots. Piste de sortie : l'offre aux propriétaires indépendants.
+- **Sécurité du plan et du quota :** aujourd'hui, un utilisateur technique peut se passer lui-même en Standard. À corriger avant tout lancement.
+- **Formulaires de contact :** automatisation fragile (captcha, changements de page), souvent interdite par les CGU.
+- **Accès à la boîte mail :** l'autorisation d'envoi Google exige la validation de l'application, à anticiper.
+- **Délivrabilité :** envois en série depuis une adresse personnelle, risque de spam. Quota et variantes de modèle limitent ce risque.
+- **Envoi automatique sans validation :** plafond strict, une candidature par annonce, bouton « pause », contrôle des critères avant envoi.
+- **App Store et Google Play :** application qui envoie des mails à des tiers, contrôle possible lors de la validation ; commissions.
+- **RGPD :** données personnelles (mail, jetons, critères), pas de pièces justificatives. Le profil de l'application ne doit pas stocker revenus, garant ou documents. Consentement explicite, jetons chiffrés, suppression à la demande.
+- **Identifiants et jetons :** un jeton GitHub a été exposé pendant le développement et doit être révoqué et recréé.
+- **Image côté propriétaires et concurrence** (Studapart, alertes existantes) : le différenciant visé est l'action, pas l'alerte.
 
----
+## 9. État d'avancement (au 15 décembre 2026)
 
-## 10. Questions ouvertes
+Code sur la branche `feat/filtres-favoris` (non fusionnée dans `main`), version web en ligne. Le code compile (typage, lint, iOS, web), mais **aucune fonctionnalité n'a été testée en vrai dans l'application.**
 
-- [ ] Nom définitif de l'app
-- [ ] Ville(s) de lancement en priorité
-- [ ] PAP.fr scrape-t-il proprement en S1 ? (sinon : Leboncoin, SeLoger, URL-import)
-- [ ] Dépôt annonces propriétaires V3 : gratuit ou payant ?
-- [ ] Modération des annonces propriétaires V3 ?
+| Élément du cahier des charges | État | Détail |
+|---|---|---|
+| Application mobile (Expo) + site web de test | Fait | En ligne (Netlify) |
+| Compte utilisateur | Fait | |
+| Critères : ville, budget, surface, type, meublé | Fait | Filtres de recherche en place (pas encore utilisés pour une postulation automatique) |
+| Quotas Gratuit 2/jour, Standard 10/jour | Fait | Quota décompté seulement si l'email part |
+| Abonnement Standard (écran, restauration des achats) | Partiel | Codé, inactif : clés RevenueCat et produits des stores à créer |
+| Scraping | Partiel | Un seul site (PAP), pas de mise à jour automatique toutes les 2 h ; aucune annonce scrapée n'a d'adresse email |
+| Envoi de la candidature par email | Partiel (corrigé) | Part de l'adresse de l'app (EmailJS). Provisoire : nom d'expéditeur = l'étudiant, réponse et copie à l'étudiant |
+| Suivi du statut par annonce | Fait (corrigé) | Envoyée / en attente / échec d'envoi |
+| Favoris | Fait | Hors cahier des charges initial |
+| Postulation automatique à toutes les annonces | À faire | Candidature manuelle, annonce par annonce |
+| Lien DossierFacile | Fait (corrigé) | Champ dans le profil, inséré dans chaque message ; revenus / garant / documents retirés du code |
+| Connexion de la boîte mail (OAuth) | À faire | |
+| Formulaire de contact du site (annonces sans mail) | À faire | Pour l'instant : proposition d'ouvrir l'annonce sur le site |
+| Bouton « pause » | À faire | |
+| Message type avec variables | Fait (corrigé) | Prénom, nom, filière, université, annonce, ville, prix, lien DossierFacile |
+| Plusieurs sites scrapés | À faire | |
+| Offre propriétaires indépendants | À faire | V2 |
+| Sécurité du plan et du quota | À faire | À corriger avant lancement |
+| Back Python + SQL, serveur maison | À trancher | Remplacé par Firebase (recommandation : Firebase + Cloud Functions) |
+
+### À faire en priorité
+
+1. Sécuriser le plan et le quota (règles Firestore ou fonction serveur).
+2. Révoquer et recréer le jeton GitHub.
+3. ~~Remplacer les champs revenus / garant / documents par un champ « lien DossierFacile ».~~ Fait.
+4. Connecter la boîte mail de l'étudiant et envoyer depuis celle-ci.
+5. Passer de la candidature manuelle à la candidature automatique avec quota et « pause ».
+6. Déployer les index Firestore (`firebase deploy --only firestore:indexes`).
+7. Configurer RevenueCat (clés et produits), puis tester sur de vrais appareils.
+8. Fusionner la branche dans `main` via une pull request.
+9. Ajouter des sites sources et la mise à jour automatique des annonces.
+
+## 10. Plan de route indicatif
+
+1. **Maintenant, consolider :** sécurité, DossierFacile, tests réels, fusion dans main.
+2. **Cœur du produit :** connexion de la boîte mail, candidature automatique, statuts, pause.
+3. **Collecte :** mise à jour toutes les 2 h, plusieurs sites, formulaire de contact.
+4. **Bêta fermée :** quelques étudiants dans une ville, abonnement actif.
+5. **Publication :** App Store et Google Play.
+6. **Ensuite :** IA, offre propriétaires, premium, autres villes.
+
+## 11. Questions ouvertes
+
+- [ ] Garder Firebase ou revenir à Python + SQL ?
+- [ ] Nom : « Vevita Home » est-il retenu ?
+- [x] L'envoi actuel part-il de la boîte de l'étudiant ou d'une adresse de l'application ? → D'une adresse de l'application (EmailJS), réponses redirigées vers l'étudiant.
+- [ ] Quels autres sites scraper après PAP, et comment gérer les CGU ?
+- [ ] Favoris et plan gratuit limité : à garder, ou à retirer pour rester sur « l'application postule » ?
+- [ ] Offre propriétaires indépendants : dépôt gratuit ou payant, modération, lien avec le quota ?
+- [ ] Un seul modèle de message ou plusieurs variantes ?
+- [ ] Gmail et Outlook dès le départ, ou Gmail seul ?
+- [ ] 4,99 € par mois, ou Pass 30 jours ? Quel quota par jour ?
+- [ ] Ville de lancement et répartition des rôles ?

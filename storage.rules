@@ -1,24 +1,10 @@
 rules_version = '2';
+// Cahier des charges v0.5 : l'application ne stocke aucune pièce justificative (le dossier reste sur DossierFacile).
+// Les photos de profil sont sur Cloudinary : Firebase Storage n'est pas utilisé, tout accès est refusé.
 service firebase.storage {
   match /b/{bucket}/o {
-
-    // Documents étudiants : accès uniquement par l'owner
-    match /users/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Photos de profil
-    match /profilePhotos/{userId}.jpg {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 5 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
-    }
-
-    // Documents (PDF) : taille max 10MB
-    match /documents/{userId}/{fileName} {
-      allow read, write: if request.auth != null && request.auth.uid == userId
-                         && request.resource.size < 10 * 1024 * 1024;
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { MODELE_CANDIDATURE } from '../constants/EmailTemplate';
 
 export async function signUp(email: string, password: string, nom: string, prenom: string): Promise<User> {
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
@@ -20,10 +21,8 @@ export async function signUp(email: string, password: string, nom: string, preno
     universite: '',
     annee: '',
     filiere: '',
-    revenus_mensuels: 0,
-    has_garant: false,
-    documents: {},
-    lettre_motivation: `Madame, Monsieur,\n\nÉtudiant(e) en ${'{filiere}'} à ${'{universite}'}, je suis à la recherche d'un logement pour la période ${'{duree}'}. Sérieux(se) et responsable, je dispose de revenus réguliers et d'un garant.\n\nJe reste disponible pour tout renseignement complémentaire.\n\nCordialement,\n${'{prenom}'} ${'{nom}'}`,
+    lien_dossier_facile: '',
+    lettre_motivation: MODELE_CANDIDATURE,
     subscription: {
       plan: 'free',
       daily_count: 0,

@@ -46,6 +46,7 @@ export default function AnnonceDetail() {
           prenom: profile.prenom || '',
           nom: profile.nom || '',
           email: auth.currentUser?.email || '',
+          duree: 'la rentrée prochaine', // ancien modèle créé à l'inscription
         });
         setMessage(msg);
       }
