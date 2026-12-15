@@ -24,7 +24,7 @@ export default function LoginScreen() {
     try {
       await signIn(email, password);
       router.replace('/(tabs)');
-    } catch (e: any) {
+    } catch {
       setError('Email ou mot de passe incorrect');
     } finally {
       setLoading(false);
@@ -74,7 +74,7 @@ export default function LoginScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
-          <Text style={styles.link}>Pas encore de compte ? <Text style={styles.linkBold}>S'inscrire</Text></Text>
+          <Text style={styles.link}>Pas encore de compte ? <Text style={styles.linkBold}>S’inscrire</Text></Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

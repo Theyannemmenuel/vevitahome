@@ -40,7 +40,7 @@ export default function CandidaturesScreen() {
         <View style={styles.empty}>
           <Text style={styles.emptyIcon}>📋</Text>
           <Text style={styles.emptyText}>Aucune candidature</Text>
-          <Text style={styles.emptySubtext}>Postule à des annonces depuis l'onglet Annonces</Text>
+          <Text style={styles.emptySubtext}>Postule à des annonces depuis l’onglet Annonces</Text>
           <TouchableOpacity style={styles.ctaBtn} onPress={() => router.push('/(tabs)')}>
             <Text style={styles.ctaText}>Voir les annonces</Text>
           </TouchableOpacity>

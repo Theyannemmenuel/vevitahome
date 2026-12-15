@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { fetchAnnonces, AnnonceFilters } from '../services/annonces';
+import { getAnnonces, FiltresAnnonces } from '../services/annonces';
 import type { Annonce } from '../types';
 
-export function useAnnonces(filters: AnnonceFilters = {}) {
+export function useAnnonces(filters: FiltresAnnonces = {}) {
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -11,7 +11,7 @@ export function useAnnonces(filters: AnnonceFilters = {}) {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchAnnonces(filters);
+      const data = await getAnnonces(filters);
       setAnnonces(data);
     } catch (e) {
       setError('Impossible de charger les annonces');

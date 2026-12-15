@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Switch, Image,
+  StyleSheet, ActivityIndicator, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -94,7 +94,7 @@ export default function ProfilScreen() {
         {/* QUOTA */}
         <View style={styles.quotaCard}>
           <View style={styles.quotaRow}>
-            <Text style={styles.quotaLabel}>Candidatures aujourd'hui</Text>
+            <Text style={styles.quotaLabel}>Candidatures aujourd’hui</Text>
             <Text style={styles.quotaCount}>{dailyCount} / {dailyLimit}</Text>
           </View>
           <View style={styles.quotaBar}>
@@ -124,7 +124,7 @@ export default function ProfilScreen() {
         {/* DOSSIER */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Dossier de location</Text>
-          <Text style={styles.sectionHint}>Créez votre dossier sur DossierFacile.fr (gratuit, certifié par l'État) et collez le lien ici.</Text>
+          <Text style={styles.sectionHint}>Créez votre dossier sur DossierFacile.fr (gratuit, certifié par l’État) et collez le lien ici.</Text>
           <TextInput
             style={styles.input}
             placeholder="https://locataire.dossierfacile.fr/file/..."

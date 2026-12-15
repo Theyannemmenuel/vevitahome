@@ -20,19 +20,32 @@ export default function AnnoncesScreen() {
   const [surfaceMin, setSurfaceMin] = useState('');
   const [typeSelected, setTypeSelected] = useState('Tous');
 
-  async function fetchAnnonces() {
+  function buildFiltres(type: string): FiltresAnnonces {
     const filtres: FiltresAnnonces = {};
     if (ville) filtres.ville = ville;
     if (budgetMax) filtres.budget_max = parseInt(budgetMax);
     if (surfaceMin) filtres.surface_min = parseInt(surfaceMin);
-    if (typeSelected !== 'Tous') filtres.type = typeSelected;
-    const data = await getAnnonces(filtres);
+    if (type !== 'Tous') filtres.type = type;
+    return filtres;
+  }
+
+  async function fetchAnnonces() {
+    const data = await getAnnonces(buildFiltres(typeSelected));
     setAnnonces(data);
   }
 
-  useEffect(() => {
+  function selectType(t: string) {
+    if (t === typeSelected) return;
     setLoading(true);
-    fetchAnnonces().finally(() => setLoading(false));
+    setTypeSelected(t);
+  }
+
+  // Recharge uniquement au changement de type ; ville/budget/surface se valident via onSubmitEditing.
+  useEffect(() => {
+    getAnnonces(buildFiltres(typeSelected))
+      .then(setAnnonces)
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeSelected]);
 
   async function onRefresh() {
@@ -60,7 +73,7 @@ export default function AnnoncesScreen() {
         </View>
         <View style={styles.types}>
           {TYPES.map(t => (
-            <TouchableOpacity key={t} style={[styles.typeBtn, typeSelected === t && styles.typeBtnActive]} onPress={() => setTypeSelected(t)}>
+            <TouchableOpacity key={t} style={[styles.typeBtn, typeSelected === t && styles.typeBtnActive]} onPress={() => selectType(t)}>
               <Text style={[styles.typeBtnText, typeSelected === t && styles.typeBtnTextActive]}>{t}</Text>
             </TouchableOpacity>
           ))}

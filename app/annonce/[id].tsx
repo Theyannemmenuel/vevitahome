@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, Image, TouchableOpacity,
   StyleSheet, ActivityIndicator, Dimensions,
-  Modal, TextInput, KeyboardAvoidingView, Platform,
+  Modal, TextInput, KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
-import { doc, getDoc, updateDoc, increment } from 'firebase/firestore';
+import { useLocalSearchParams } from 'expo-router';
+import { doc, getDoc } from 'firebase/firestore';
 import { getAnnonce } from '../../services/annonces';
 import { envoyerCandidature } from '../../services/candidatures';
 import { auth, db } from '../../services/firebase';
@@ -55,15 +55,13 @@ export default function AnnonceDetail() {
     if (!annonce || !auth.currentUser || !userProfile) return;
     setSending(true);
     try {
+      // envoyerCandidature vérifie le quota et incrémente le compteur journalier
       await envoyerCandidature(auth.currentUser.uid, annonce.id, message);
-      // Incrémenter le compteur journalier
-      await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-        'subscription.daily_count': increment(1),
-      });
       setSent(true);
       setModalVisible(false);
     } catch (e: any) {
       console.error(e);
+      Alert.alert('Envoi impossible', e?.message || 'Une erreur est survenue, réessaie plus tard.');
     } finally {
       setSending(false);
     }
@@ -138,7 +136,7 @@ export default function AnnonceDetail() {
             />
           </ScrollView>
           <View style={styles.modalHint}>
-            <Text style={styles.hintText}>💡 Vérifiez votre message avant d'envoyer. Il sera transmis au propriétaire.</Text>
+            <Text style={styles.hintText}>💡 Vérifiez votre message avant d’envoyer. Il sera transmis au propriétaire.</Text>
           </View>
         </KeyboardAvoidingView>
       </Modal>
