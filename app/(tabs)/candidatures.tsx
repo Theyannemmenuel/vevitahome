@@ -1,19 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getMesCandidatures } from '../../services/candidatures';
 import { auth } from '../../services/firebase';
 import { Candidature } from '../../types';
 import { Colors } from '../../constants/Colors';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
-const STATUT_COLOR = {
+type Statut = Candidature['statut'];
+
+// Les premières candidatures ont été enregistrées avec « envoyée » : on les ramène au statut attendu.
+function normaliserStatut(s: string): Statut {
+  if (s === 'envoyé' || s === 'envoyée') return 'envoyé';
+  if (s === 'erreur') return 'erreur';
+  return 'en_attente';
+}
+
+const STATUT_COLOR: Record<Statut, string> = {
   'envoyé': Colors.success,
   'en_attente': Colors.warning,
   'erreur': Colors.error,
 };
 
-const STATUT_LABEL = {
+const STATUT_LABEL: Record<Statut, string> = {
   'envoyé': '✅ Envoyée',
   'en_attente': '⏳ En attente',
   'erreur': '❌ Erreur',
@@ -23,13 +32,17 @@ export default function CandidaturesScreen() {
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // Recharge à chaque retour sur l'onglet (une candidature vient peut-être d'être envoyée).
+  useFocusEffect(useCallback(() => {
     const uid = auth.currentUser?.uid;
     if (!uid) return;
+    let cancelled = false;
     getMesCandidatures(uid)
-      .then(setCandidatures)
-      .finally(() => setLoading(false));
-  }, []);
+      .then(c => { if (!cancelled) setCandidatures(c); })
+      .catch(e => console.error(e))
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []))
 
   if (loading) return <ActivityIndicator size="large" color={Colors.primary} style={{ flex: 1, marginTop: 60 }} />;
 
@@ -49,21 +62,25 @@ export default function CandidaturesScreen() {
         <FlatList
           data={candidatures}
           keyExtractor={c => c.id}
-          renderItem={({ item }) => (
+          renderItem={({ item }) => {
+            const statut = normaliserStatut(item.statut);
+            return (
             <TouchableOpacity style={styles.card} onPress={() => router.push(`/annonce/${item.annonce_id}`)}>
               <View style={styles.cardHeader}>
-                <Text style={styles.annonceId} numberOfLines={1}>Annonce #{item.annonce_id.slice(0, 8)}</Text>
-                <View style={[styles.statut, { backgroundColor: STATUT_COLOR[item.statut] + '20' }]}>
-                  <Text style={[styles.statutText, { color: STATUT_COLOR[item.statut] }]}>
-                    {STATUT_LABEL[item.statut]}
+                <Text style={styles.annonceId} numberOfLines={1}>{item.annonce_titre || `Annonce #${item.annonce_id.slice(0, 8)}`}</Text>
+                <View style={[styles.statut, { backgroundColor: STATUT_COLOR[statut] + '20' }]}>
+                  <Text style={[styles.statutText, { color: STATUT_COLOR[statut] }]}>
+                    {STATUT_LABEL[statut]}
                   </Text>
                 </View>
               </View>
+              {statut === 'erreur' && <Text style={styles.erreur}>L’email n’est pas parti, rien n’a été décompté.</Text>}
               <Text style={styles.date}>
                 {item.date ? new Date((item.date as any).seconds * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}
               </Text>
             </TouchableOpacity>
-          )}
+            );
+          }}
           contentContainerStyle={{ padding: 16, gap: 10 }}
         />
       )}
@@ -86,4 +103,5 @@ const styles = StyleSheet.create({
   statut: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   statutText: { fontSize: 12, fontWeight: '700' },
   date: { fontSize: 13, color: Colors.textLight },
+  erreur: { fontSize: 13, color: Colors.error, marginBottom: 4 },
 });

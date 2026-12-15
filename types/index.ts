@@ -19,6 +19,9 @@ export type Candidature = {
   user_id: string;
   annonce_id: string;
   statut: 'envoyé' | 'erreur' | 'en_attente';
+  annonce_titre?: string;
+  destinataire?: string;
+  erreur?: string;
   message_envoye: string;
   date: Date;
 };

@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, Image, TouchableOpacity,
   StyleSheet, ActivityIndicator, Dimensions,
-  Modal, TextInput, KeyboardAvoidingView, Platform, Alert,
+  Modal, TextInput, KeyboardAvoidingView, Platform, Alert, Linking,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { doc, getDoc } from 'firebase/firestore';
 import { getAnnonce } from '../../services/annonces';
-import { envoyerCandidature, QuotaAtteintError } from '../../services/candidatures';
+import { envoyerCandidature, QuotaAtteintError, PasDEmailError } from '../../services/candidatures';
 import { auth, db } from '../../services/firebase';
 import { MODELE_CANDIDATURE, remplirModele } from '../../constants/EmailTemplate';
 import { Annonce } from '../../types';
@@ -57,13 +57,21 @@ export default function AnnonceDetail() {
     if (!annonce || !auth.currentUser || !userProfile) return;
     setSending(true);
     try {
-      // envoyerCandidature vérifie le quota et incrémente le compteur journalier
-      await envoyerCandidature(auth.currentUser.uid, annonce.id, message);
+      // Vérifie le quota, envoie l'email puis enregistre la candidature (quota décompté seulement si l'email part)
+      await envoyerCandidature(auth.currentUser.uid, annonce, message, {
+        prenom: userProfile.prenom || '',
+        nom: userProfile.nom || '',
+        email: auth.currentUser.email || '',
+        lien_dossier: userProfile.lien_dossier_facile || '',
+      });
       setSent(true);
       setModalVisible(false);
     } catch (e: any) {
       console.error(e);
-      if (e instanceof QuotaAtteintError && e.plan !== 'standard') {
+      if (e instanceof PasDEmailError) {
+        setModalVisible(false);
+        alerterSansEmail();
+      } else if (e instanceof QuotaAtteintError && e.plan !== 'standard') {
         Alert.alert('Quota atteint', e.message, [
           { text: 'Plus tard', style: 'cancel' },
           { text: 'Voir l’abonnement', onPress: () => { setModalVisible(false); router.push('/abonnement'); } },
@@ -74,6 +82,22 @@ export default function AnnonceDetail() {
     } finally {
       setSending(false);
     }
+  }
+
+  function alerterSansEmail() {
+    const url = annonce?.contact?.url;
+    Alert.alert(
+      'Envoi automatique indisponible',
+      'Cette annonce ne donne pas d’adresse email. L’envoi via le formulaire du site arrive bientôt : en attendant, tu peux postuler directement sur le site.',
+      url
+        ? [{ text: 'Fermer', style: 'cancel' }, { text: 'Ouvrir l’annonce', onPress: () => Linking.openURL(url) }]
+        : [{ text: 'OK' }]
+    );
+  }
+
+  function handlePostuler() {
+    if (!annonce?.contact?.email) alerterSansEmail();
+    else setModalVisible(true);
   }
 
   if (loading) return <ActivityIndicator size="large" color={Colors.primary} style={{ flex: 1, marginTop: 60 }} />;
@@ -119,7 +143,7 @@ export default function AnnonceDetail() {
             <Text style={styles.sentText}>✅ Candidature envoyée !</Text>
           </View>
         ) : (
-          <TouchableOpacity style={styles.postulerBtn} onPress={() => setModalVisible(true)}>
+          <TouchableOpacity style={styles.postulerBtn} onPress={handlePostuler}>
             <Text style={styles.postulerText}>Postuler en 1 tap 🚀</Text>
           </TouchableOpacity>
         )}
