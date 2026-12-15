@@ -3,7 +3,7 @@ const { db } = require('./firebase-admin');
 async function saveAnnonces(annonces, villeDefault = '') {
   if (!annonces || !annonces.length) return 0;
 
-  const batch = db.batch();
+  let batch = db.batch();
   let count = 0;
 
   for (const annonce of annonces) {
@@ -28,11 +28,13 @@ async function saveAnnonces(annonces, villeDefault = '') {
 
     count++;
     if (count % 450 === 0) {
+      // Un batch déjà commité ne peut pas être réutilisé : on en ouvre un nouveau.
       await batch.commit();
+      batch = db.batch();
     }
   }
 
-  await batch.commit();
+  if (count % 450 !== 0) await batch.commit();
   return count;
 }
 
