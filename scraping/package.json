@@ -1,0 +1,17 @@
+{
+  "name": "flatapp-scraping",
+  "version": "1.0.0",
+  "description": "Service de scraping d'annonces logement",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test:pap": "node src/scrapers/pap.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "dotenv": "^16.0.0",
+    "firebase-admin": "^13.10.0",
+    "puppeteer": "^21.0.0"
+  }
+}
