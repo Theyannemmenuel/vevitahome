@@ -42,6 +42,7 @@ export type UserProfile = {
     garant_url?: string;
   };
   lettre_motivation: string;
+  favoris?: string[]; // ids d'annonces
   subscription: {
     plan: 'free' | 'standard';
     daily_count: number;

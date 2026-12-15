@@ -12,6 +12,7 @@ import { auth, db } from '../../services/firebase';
 import { MODELE_CANDIDATURE, remplirModele } from '../../constants/EmailTemplate';
 import { Annonce } from '../../types';
 import { Colors } from '../../constants/Colors';
+import { useFavoris } from '../../hooks/useFavoris';
 
 const { width } = Dimensions.get('window');
 
@@ -24,6 +25,7 @@ export default function AnnonceDetail() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
+  const { isFavori, toggle } = useFavoris();
 
   useEffect(() => {
     const uid = auth.currentUser?.uid;
@@ -80,7 +82,17 @@ export default function AnnonceDetail() {
         <View style={styles.content}>
           <View style={styles.priceRow}>
             <Text style={styles.prix}>{annonce.prix} €/mois</Text>
-            <Text style={styles.surface}>{annonce.surface} m²</Text>
+            <View style={styles.priceRight}>
+              <Text style={styles.surface}>{annonce.surface} m²</Text>
+              <TouchableOpacity
+                onPress={() => toggle(annonce.id)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={isFavori(annonce.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              >
+                <Text style={styles.coeur}>{isFavori(annonce.id) ? '❤️' : '🤍'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={styles.titre}>{annonce.titre}</Text>
           <Text style={styles.ville}>📍 {annonce.ville}</Text>
@@ -152,6 +164,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 10 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   prix: { fontSize: 28, fontWeight: '800', color: Colors.primary },
+  priceRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  coeur: { fontSize: 26 },
   surface: { fontSize: 18, fontWeight: '600', color: Colors.textLight },
   titre: { fontSize: 18, fontWeight: '700', color: Colors.text },
   ville: { fontSize: 15, color: Colors.textLight },
