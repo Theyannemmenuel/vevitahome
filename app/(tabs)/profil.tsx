@@ -10,13 +10,15 @@ import { auth, db } from '../../services/firebase';
 import { logOut } from '../../services/auth';
 import { uploadProfilePhoto } from '../../services/cloudinary';
 import { Colors } from '../../constants/Colors';
-import { Config } from '../../constants/Config';
+import { router } from 'expo-router';
+import { useAbonnement } from '../../hooks/useAbonnement';
 
 export default function ProfilScreen() {
   const [profile, setProfile] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const { plan, dailyCount, dailyLimit } = useAbonnement();
 
   useEffect(() => {
     const uid = auth.currentUser?.uid;
@@ -64,9 +66,6 @@ export default function ProfilScreen() {
   const fields = [profile.prenom, profile.nom, profile.universite, profile.annee, profile.filiere, profile.lien_dossier_facile];
   const pct = Math.round((fields.filter(Boolean).length / fields.length) * 100);
 
-  const plan = profile.subscription?.plan || 'free';
-  const dailyCount = profile.subscription?.daily_count || 0;
-  const dailyLimit = plan === 'standard' ? Config.STANDARD_DAILY_LIMIT : Config.FREE_DAILY_LIMIT;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -100,11 +99,11 @@ export default function ProfilScreen() {
           <View style={styles.quotaBar}>
             <View style={[styles.quotaFill, { width: `${Math.min(100, (dailyCount / dailyLimit) * 100)}%`, backgroundColor: dailyCount >= dailyLimit ? Colors.error : Colors.success }]} />
           </View>
-          {plan === 'free' && (
-            <TouchableOpacity style={styles.upgradeBtn}>
-              <Text style={styles.upgradeText}>⚡ Passer à Standard — 4,99€/mois (10/jour)</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity style={styles.upgradeBtn} onPress={() => router.push('/abonnement')}>
+            <Text style={styles.upgradeText}>
+              {plan === 'free' ? '⚡ Passer à Standard — 4,99€/mois (10/jour)' : '✅ Plan Standard — gérer mon abonnement'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* INFOS PERSO */}

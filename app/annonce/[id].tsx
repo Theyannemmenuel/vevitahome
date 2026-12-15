@@ -4,10 +4,10 @@ import {
   StyleSheet, ActivityIndicator, Dimensions,
   Modal, TextInput, KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, router } from 'expo-router';
 import { doc, getDoc } from 'firebase/firestore';
 import { getAnnonce } from '../../services/annonces';
-import { envoyerCandidature } from '../../services/candidatures';
+import { envoyerCandidature, QuotaAtteintError } from '../../services/candidatures';
 import { auth, db } from '../../services/firebase';
 import { MODELE_CANDIDATURE, remplirModele } from '../../constants/EmailTemplate';
 import { Annonce } from '../../types';
@@ -63,7 +63,14 @@ export default function AnnonceDetail() {
       setModalVisible(false);
     } catch (e: any) {
       console.error(e);
-      Alert.alert('Envoi impossible', e?.message || 'Une erreur est survenue, réessaie plus tard.');
+      if (e instanceof QuotaAtteintError && e.plan !== 'standard') {
+        Alert.alert('Quota atteint', e.message, [
+          { text: 'Plus tard', style: 'cancel' },
+          { text: 'Voir l’abonnement', onPress: () => { setModalVisible(false); router.push('/abonnement'); } },
+        ]);
+      } else {
+        Alert.alert('Envoi impossible', e?.message || 'Une erreur est survenue, réessaie plus tard.');
+      }
     } finally {
       setSending(false);
     }

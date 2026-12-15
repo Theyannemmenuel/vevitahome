@@ -14,9 +14,14 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Candidature } from '../types';
+import { Config } from '../constants/Config';
 
-const FREE_LIMIT = 2;
-const STANDARD_LIMIT = 10;
+export class QuotaAtteintError extends Error {
+  constructor(public limite: number, public plan: string) {
+    super(`Quota atteint : ${limite} candidatures/jour sur ton plan ${plan === 'standard' ? 'Standard' : 'Gratuit'}. Reviens demain${plan === 'standard' ? '' : ' ou passe au plan Standard'}.`);
+    this.name = 'QuotaAtteintError';
+  }
+}
 
 export async function envoyerCandidature(
   userId: string,
@@ -29,7 +34,7 @@ export async function envoyerCandidature(
   const userData = userSnap.data();
   const sub = userData?.subscription || {};
   const plan = sub.plan || 'free';
-  const limit = plan === 'standard' ? STANDARD_LIMIT : FREE_LIMIT;
+  const limit = plan === 'standard' ? Config.STANDARD_DAILY_LIMIT : Config.FREE_DAILY_LIMIT;
 
   // Reset si nouveau jour
   const lastReset = sub.last_reset?.toDate?.() || new Date(0);
@@ -42,7 +47,7 @@ export async function envoyerCandidature(
       'subscription.last_reset': serverTimestamp(),
     });
   } else if ((sub.daily_count || 0) >= limit) {
-    throw new Error(`Quota atteint : ${limit} candidatures/jour sur votre plan ${plan}. Revenez demain ou passez au plan Standard.`);
+    throw new QuotaAtteintError(limit, plan);
   }
 
   const ref = await addDoc(collection(db, 'candidatures'), {
