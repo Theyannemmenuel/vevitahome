@@ -122,10 +122,10 @@ Code sur la branche `feat/filtres-favoris` (non fusionnée dans `main`), version
 | Application mobile (Expo) + site web de test | Fait | En ligne (Netlify) |
 | Compte utilisateur | Fait | |
 | Critères : ville, budget, surface, type, meublé | Fait | Filtres de recherche en place (pas encore utilisés pour une postulation automatique) |
-| Quotas Gratuit 2/jour, Standard 10/jour | Fait | Quota décompté seulement si l'email part |
+| Quotas Gratuit 2/jour, Standard 10/jour | Fait (sécurisé) | Vérifié et décompté par le serveur (Cloud Function), seulement si l'email part ; remise à zéro à minuit heure de Paris |
 | Abonnement Standard (écran, restauration des achats) | Partiel | Codé, inactif : clés RevenueCat et produits des stores à créer |
 | Scraping | Partiel | Un seul site (PAP), pas de mise à jour automatique toutes les 2 h ; aucune annonce scrapée n'a d'adresse email |
-| Envoi de la candidature par email | Partiel (corrigé) | Part de l'adresse de l'app (EmailJS). Provisoire : nom d'expéditeur = l'étudiant, réponse et copie à l'étudiant |
+| Envoi de la candidature par email | Partiel (corrigé) | Envoyé par le serveur via EmailJS (clé privée), depuis l'adresse de l'app, au contact enregistré de l'annonce. Provisoire : nom d'expéditeur = l'étudiant, réponse et copie à l'étudiant |
 | Suivi du statut par annonce | Fait (corrigé) | Envoyée / en attente / échec d'envoi |
 | Favoris | Fait | Hors cahier des charges initial |
 | Postulation automatique à toutes les annonces | À faire | Candidature manuelle, annonce par annonce |
@@ -136,12 +136,12 @@ Code sur la branche `feat/filtres-favoris` (non fusionnée dans `main`), version
 | Message type avec variables | Fait (corrigé) | Prénom, nom, filière, université, annonce, ville, prix, lien DossierFacile |
 | Plusieurs sites scrapés | À faire | |
 | Offre propriétaires indépendants | À faire | V2 |
-| Sécurité du plan et du quota | À faire | À corriger avant lancement |
+| Sécurité du plan et du quota | Fait (à déployer) | Règles Firestore : le client ne peut plus écrire son plan, son compteur ni ses candidatures. Plan écrit par le serveur d'après RevenueCat (webhook + synchro après achat). Testé sur l'émulateur ; nécessite le plan Blaze |
 | Back Python + SQL, serveur maison | À trancher | Remplacé par Firebase (recommandation : Firebase + Cloud Functions) |
 
 ### À faire en priorité
 
-1. Sécuriser le plan et le quota (règles Firestore ou fonction serveur).
+1. ~~Sécuriser le plan et le quota.~~ Fait dans le code : reste à passer le projet Firebase en Blaze, créer les secrets et déployer (`firebase deploy --only functions,firestore:rules`).
 2. Révoquer et recréer le jeton GitHub.
 3. ~~Remplacer les champs revenus / garant / documents par un champ « lien DossierFacile ».~~ Fait.
 4. Connecter la boîte mail de l'étudiant et envoyer depuis celle-ci.

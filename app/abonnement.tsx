@@ -33,7 +33,7 @@ export default function AbonnementScreen() {
     if (!user || !pkg) return;
     setEnCours('achat');
     try {
-      const actif = await acheterStandard(user.uid, pkg);
+      const actif = await acheterStandard(pkg);
       if (actif) {
         Alert.alert('Bienvenue en Standard 🎉', `Tu as maintenant ${Config.STANDARD_DAILY_LIMIT} candidatures par jour.`);
         router.back();
@@ -50,7 +50,7 @@ export default function AbonnementScreen() {
     if (!user) return;
     setEnCours('restauration');
     try {
-      const actif = await restaurerAchats(user.uid);
+      const actif = await restaurerAchats();
       Alert.alert(
         actif ? 'Achats restaurés ✅' : 'Aucun abonnement trouvé',
         actif ? 'Ton plan Standard est de nouveau actif.' : 'Aucun abonnement actif n’est associé à ce compte store.'

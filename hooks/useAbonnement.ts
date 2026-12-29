@@ -8,6 +8,10 @@ import { useAuth } from './useAuth';
 type Plan = 'free' | 'standard';
 type Etat = { uid: string; plan: Plan; dailyCount: number; lastReset: Date | null };
 
+function jourParis(d: Date): string {
+  return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(d);
+}
+
 /** Plan et quota du jour de l'utilisateur connecté, en temps réel. */
 export function useAbonnement() {
   const { user } = useAuth();
@@ -25,8 +29,9 @@ export function useAbonnement() {
 
   const courant = user && etat?.uid === user.uid ? etat : null;
   const plan: Plan = courant?.plan ?? 'free';
-  // Le compteur n'est remis à zéro qu'à la candidature suivante : on l'affiche à 0 si on a changé de jour.
-  const memeJour = courant?.lastReset?.toDateString() === new Date().toDateString();
+  // Le compteur n'est remis à zéro qu'à la candidature suivante : on l'affiche à 0 si on a changé de jour
+  // (jour de Paris, comme le serveur).
+  const memeJour = !!courant?.lastReset && jourParis(courant.lastReset) === jourParis(new Date());
   const dailyCount = memeJour ? courant!.dailyCount : 0;
   const dailyLimit = plan === 'standard' ? Config.STANDARD_DAILY_LIMIT : Config.FREE_DAILY_LIMIT;
 

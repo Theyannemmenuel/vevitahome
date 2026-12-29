@@ -58,13 +58,8 @@ export default function AnnonceDetail() {
     if (!annonce || !auth.currentUser || !userProfile) return;
     setSending(true);
     try {
-      // Vérifie le quota, envoie l'email puis enregistre la candidature (quota décompté seulement si l'email part)
-      await envoyerCandidature(auth.currentUser.uid, annonce, message, {
-        prenom: userProfile.prenom || '',
-        nom: userProfile.nom || '',
-        email: auth.currentUser.email || '',
-        lien_dossier: userProfile.lien_dossier_facile || '',
-      });
+      // Le serveur vérifie le quota, envoie l'email puis enregistre la candidature (quota décompté seulement si l'email part)
+      await envoyerCandidature(annonce, message);
       setSent(true);
       setModalVisible(false);
     } catch (e: any) {

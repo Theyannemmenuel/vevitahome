@@ -2,9 +2,24 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users : lecture/écriture uniquement par l'utilisateur lui-même
+    function estMoi(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Users : l'utilisateur lit et modifie son profil, mais jamais son plan ni son quota
+    // (écrits uniquement par les Cloud Functions envoyerCandidature, synchroniserPlan et revenuecatWebhook).
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if estMoi(userId);
+      // À l'inscription : plan gratuit et compteur à zéro, rien d'autre.
+      allow create: if estMoi(userId)
+        && request.resource.data.subscription.keys().hasOnly(['plan', 'daily_count', 'last_reset'])
+        && request.resource.data.subscription.plan == 'free'
+        && request.resource.data.subscription.daily_count == 0
+        && request.resource.data.subscription.last_reset == request.time;
+      allow update: if estMoi(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'created_at']);
+      // Pas de suppression côté client : supprimer puis recréer le profil remettrait le quota à zéro.
+      allow delete: if false;
     }
 
     // Annonces : lecture publique (pas besoin d'être connecté), écriture bloquée côté client
@@ -13,10 +28,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Candidatures : accès uniquement par l'auteur
+    // Candidatures : lecture par l'auteur ; écrites uniquement par la Cloud Function envoyerCandidature
     match /candidatures/{candidatureId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.user_id;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read: if request.auth != null && request.auth.uid == resource.data.user_id;
+      allow write: if false;
     }
   }
 }

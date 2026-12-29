@@ -43,3 +43,6 @@ scraping/serviceAccount.json
 
 # Netlify (lien local vers le site)
 .netlify/
+
+# Logs des émulateurs Firebase
+*-debug.log

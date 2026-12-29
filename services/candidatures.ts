@@ -1,25 +1,11 @@
-import {
-  collection,
-  addDoc,
-  query,
-  where,
-  orderBy,
-  getDocs,
-  doc,
-  getDoc,
-  updateDoc,
-  increment,
-  serverTimestamp,
-  Timestamp,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { httpsCallable, FunctionsError } from 'firebase/functions';
+import { db, functions } from './firebase';
 import { Annonce, Candidature } from '../types';
-import { envoyerEmailCandidature } from './email';
-import { Config } from '../constants/Config';
 
 export class QuotaAtteintError extends Error {
-  constructor(public limite: number, public plan: string) {
-    super(`Quota atteint : ${limite} candidatures/jour sur ton plan ${plan === 'standard' ? 'Standard' : 'Gratuit'}. Reviens demain${plan === 'standard' ? '' : ' ou passe au plan Standard'}.`);
+  constructor(message: string, public limite: number, public plan: string) {
+    super(message);
     this.name = 'QuotaAtteintError';
   }
 }
@@ -34,77 +20,31 @@ export class PasDEmailError extends Error {
 
 /** L'email n'est pas parti ; la candidature est enregistrée avec le statut « erreur », sans consommer de quota. */
 export class EnvoiEchoueError extends Error {
-  constructor(public cause: unknown) {
-    super('L’email n’a pas pu être envoyé. Aucune candidature n’a été décomptée, réessaie plus tard.');
+  constructor(message: string) {
+    super(message);
     this.name = 'EnvoiEchoueError';
   }
 }
 
-export type Expediteur = { prenom: string; nom: string; email: string; lien_dossier?: string };
+const appelerEnvoi = httpsCallable<{ annonceId: string; message: string }, { id: string }>(functions, 'envoyerCandidature');
 
-function decrireErreur(e: any): string {
-  return String(e?.text || e?.message || e).slice(0, 500);
-}
-
-export async function envoyerCandidature(
-  userId: string,
-  annonce: Annonce,
-  message: string,
-  expediteur: Expediteur
-): Promise<string> {
-  const destinataire = annonce.contact?.email;
-  if (!destinataire) throw new PasDEmailError(annonce.contact?.url);
-
-  // Vérifier le quota (sans le consommer : seul un envoi réussi compte)
-  const userRef = doc(db, 'users', userId);
-  const userSnap = await getDoc(userRef);
-  const sub = userSnap.data()?.subscription || {};
-  const plan = sub.plan || 'free';
-  const limit = plan === 'standard' ? Config.STANDARD_DAILY_LIMIT : Config.FREE_DAILY_LIMIT;
-
-  const lastReset = sub.last_reset?.toDate?.() || new Date(0);
-  const isNewDay = lastReset.toDateString() !== new Date().toDateString();
-  if (isNewDay) {
-    await updateDoc(userRef, {
-      'subscription.daily_count': 0,
-      'subscription.last_reset': serverTimestamp(),
-    });
-  } else if ((sub.daily_count || 0) >= limit) {
-    throw new QuotaAtteintError(limit, plan);
-  }
-
-  const base = {
-    user_id: userId,
-    annonce_id: annonce.id,
-    annonce_titre: annonce.titre,
-    destinataire,
-    message_envoye: message,
-    date: serverTimestamp(),
-  };
-
+/**
+ * Le serveur (Cloud Function envoyerCandidature) vérifie le quota, envoie l'email au contact de l'annonce
+ * et enregistre la candidature : le client ne peut ni contourner le quota ni choisir le destinataire.
+ */
+export async function envoyerCandidature(annonce: Annonce, message: string): Promise<string> {
+  if (!annonce.contact?.email) throw new PasDEmailError(annonce.contact?.url);
   try {
-    await envoyerEmailCandidature({
-      to_email: destinataire,
-      to_name: 'Propriétaire',
-      from_prenom: expediteur.prenom,
-      from_nom: expediteur.nom,
-      from_email: expediteur.email,
-      annonce_titre: annonce.titre,
-      annonce_ville: annonce.ville,
-      annonce_prix: String(annonce.prix),
-      message,
-      lien_dossier: expediteur.lien_dossier,
-    });
+    const { data } = await appelerEnvoi({ annonceId: annonce.id, message });
+    return data.id;
   } catch (e) {
-    console.error('envoyerEmailCandidature', e);
-    await addDoc(collection(db, 'candidatures'), { ...base, statut: 'erreur', erreur: decrireErreur(e) })
-      .catch(err => console.error('historique erreur', err));
-    throw new EnvoiEchoueError(e);
+    const err = e as FunctionsError;
+    const details = (err.details ?? {}) as any;
+    if (err.code === 'functions/resource-exhausted') throw new QuotaAtteintError(err.message, details.limite, details.plan);
+    if (err.code === 'functions/failed-precondition' && details.raison === 'pas_email') throw new PasDEmailError(details.url ?? undefined);
+    if (err.code === 'functions/unavailable') throw new EnvoiEchoueError(err.message);
+    throw e;
   }
-
-  const ref = await addDoc(collection(db, 'candidatures'), { ...base, statut: 'envoyé' });
-  await updateDoc(userRef, { 'subscription.daily_count': increment(1) });
-  return ref.id;
 }
 
 export async function getMesCandidatures(userId: string): Promise<Candidature[]> {
